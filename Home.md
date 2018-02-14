@@ -13,20 +13,39 @@ Command DeleteMessage()
 Command moveMessage();
 etc.
 These APIs should also provide some validation methods, as the computation for the feedback: can this element be move up/down, inserted there, etc.
+
 > Remi: what should be the parameter kinds for these methods: UML2, Views or another 'logical' model, as proposed by Philip? In the later case, that would mean that a submodule would correspond to the model definition itself and a second to the 'edit' part. If not, we may rename this module to something like 'logical' only.
+
+> Philip: Imho we should have an own "model" representing the full interaction, similar to what I started. This would make it easier than directly interaction with UML2. However, in my opinion this model should have references to the actual UML2 / notation elements. This model is supposed to be the "facade" hiding all the other modules (Layout, Semantic Graph, etc.), right? Do I understand this correctly, when assuming it may look as follows:
+
+```java
+Command cmd = interaction.addMessageAfter(otherMessage);
+cmd.showFeedback(); // visualizes whether the cmd.canExecute()
+
+// if the user actually performs the action
+if (cmd.canExecute()) {
+  cmd.execute(); // would use the other modules to 1) create semantic element, notation element, do re-layouting, etc.
+}
+```
 
 > Remi: For feedback, I would also propose a symetric API to the Add/Remove/move, as canAddMessage, can DeleteMessage(), etc which is similar by default to get the command, and ask for canExecute to check feasability.
 
 > Remi: Should the API already think in term of group of modifications => move a group of messages. This may have some impact on API definition and computation done during computation of the graph structure defined later.
 
-> Remi: the usual decomposition of request into commands should be done there rather than browsing each edit policy with different requests if I understood well. Call to create an element API would be decomposed in 3 different steps => semantic creation, relying on element type framework, the view creation (view providers, graphical types registry, etc) and the layout/graphical updates (which are then delegated to the graph structure?). This would return a composite command to be executed.   
+> Philip: I would expect it to have an API similar to the semantic modifications, such as `Command c = parent.graphicallyMoveDown(message, 20)` and this command encapsulates all other shifting/moving of elements. If a user would select multiple elements and start moving them, I guess, there should be another method accepting multiple elements to be moved.
+
+> Remi: the usual decomposition of request into commands should be done there rather than browsing each edit policy with different requests if I understood well. Call to create an element API would be decomposed in 3 different steps => semantic creation, relying on element type framework, the view creation (view providers, graphical types registry, etc) and the layout/graphical updates (which are then delegated to the graph structure?). This would return a composite command to be executed.
+
+> Philip: Exactly, this is how I would understand it too. The command that is returned from the API is a single command, but it's execution would then decompose into several commands that can actually be executed. All of these command executions again rely on the other modules (layout, element type framework, ...).
 
 ## Layout 
 One or several ways to make the diagram pretty. Compacting and expanding space between elements, reordering the lifelines to minimizing the number of crossing between messages and lifelines lines, wrapping labels and moving down the rest of elements to make places when wrapping the label in several lines… That is what I understand by layout the diagram. Not to make it correct after applying some changes in the semantical model, that it will force you to consider a high number of corner cases (as the current implementation). The layout as the logical model should provide the command chain to perform the changes or just perform the changes. In any case in the same fashion than the logical model.
 
 > Remi: I see there 2 aspects: 
 > * One that I would call 'Optimization' or 'Rearrange', for the lifeline ordering, compacting space, etc. This one has an optional aspect (even if very useful for the end users!). This would rely on computation of metrics about the representation: how many time 2 lines are crossing, total length of the messages, average length of messages, max length of a message, etc. It is usually triggered by the user because it deletes the user modifications.
-> * I see the other one as being the basic layout, e.g. tell where the visual representation should be placed in the general picture (as XYLayout). It is based on the defaults from graphical constraints or on specific information given by the user, which may be a tricky aspect to retrieve and maintain.  
+> * I see the other one as being the basic layout, e.g. tell where the visual representation should be placed in the general picture (as XYLayout). It is based on the defaults from graphical constraints or on specific information given by the user, which may be a tricky aspect to retrieve and maintain.
+
+> As far as I understand, this component only deals with improving the layout (optional command), but not ensuring its validity wrt the semantic order, which should be taken care of by the semantic graph, right? So this layout component would be invoked by the logical model API with another set of methods, such as `interaction.removeGaps();`.
 
 ## GraphicalConstraints
 That is a API to access defined graphical constraints, padding between different elements, between lifelines, default font sizes, … Anything may have an effect on the graphical location  of elements in the diagram and needs to be considered for layout the diagram
@@ -69,4 +88,6 @@ Some advantages I see:
 > This data structure allows to describe a dependency for move other than 'contained' as defined in usual notation/draw2d. This covers the case of the fragment being 'over' some messages or some other fragments
 Once the command is executed or not, this data structure may be disposed. This may lead to some issues on performances. As it is build on the fly, there are however no issues on synchronization.
 
-> The dependency graph allows to know easily which elements are impacted by a move, but it may be harder to compute the real changes to be applied. Moving/inserting a message would be translated to a series of Y pixels set commands to all impacted elements, but how would be computed that Y without losing user defined values? 
+> The dependency graph allows to know easily which elements are impacted by a move, but it may be harder to compute the real changes to be applied. Moving/inserting a message would be translated to a series of Y pixels set commands to all impacted elements, but how would be computed that Y without losing user defined values?
+
+> Philip: if it is just adjustments, the user-defined values wouldn't be lost, as it is just shifted all together to a certain direction, right? I think in most of the use cases, it is just moving all dependent elements down (e.g. adding a message), or pulling them up (e.g. after a user reduced the space of a message to its previous message, all messages below have to be pulled up to avoid creating a gap). However, there may be cases, I guess, where the user defined values in the layout are lost, as it is unclear sometimes, what the user intended (did s/he intend a gap after a message A when moving a message B down that is right below message A, or was the intend to add a gap before message B)
