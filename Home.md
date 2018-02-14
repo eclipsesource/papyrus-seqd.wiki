@@ -1,8 +1,7 @@
 # Home page: current discussion about architecture
 
 ## Proposal
-
-![Architecture](https://github.com/eclipsesource/papyrus-seqd/wiki/images/architecture.png)
+[[images/Architecture.png]]
 
 ## EditPolicy
 Module (package) containing implementation of the usual edit policies that are delegating to Logical Model implementation to get commands to be executed from the user request (create, move, drop, etc).
@@ -15,8 +14,11 @@ Command moveMessage();
 etc.
 These APIs should also provide some validation methods, as the computation for the feedback: can this element be move up/down, inserted there, etc.
 > Remi: what should be the parameter kinds for these methods: UML2, Views or another 'logical' model, as proposed by Philip? In the later case, that would mean that a submodule would correspond to the model definition itself and a second to the 'edit' part. If not, we may rename this module to something like 'logical' only.
+
 > Remi: For feedback, I would also propose a symetric API to the Add/Remove/move, as canAddMessage, can DeleteMessage(), etc which is similar by default to get the command, and ask for canExecute to check feasability.
+
 > Remi: Should the API already think in term of group of modifications => move a group of messages. This may have some impact on API definition and computation done during computation of the graph structure defined later.
+
 > Remi: the usual decomposition of request into commands should be done there rather than browsing each edit policy with different requests if I understood well. Call to create an element API would be decomposed in 3 different steps => semantic creation, relying on element type framework, the view creation (view providers, graphical types registry, etc) and the layout/graphical updates (which are then delegated to the graph structure?). This would return a composite command to be executed.   
 
 ## Layout 
@@ -28,16 +30,23 @@ One or several ways to make the diagram pretty. Compacting and expanding space b
 
 ## GraphicalConstraints
 That is a API to access defined graphical constraints, padding between different elements, between lifelines, default font sizes, … Anything may have an effect on the graphical location  of elements in the diagram and needs to be considered for layout the diagram
+
 > Remi: that sounds like a mixture of the SWT Data mechanism for the layouts (as the GridData for the GridLayout) and some user defined information stored in notation. However, i see no link to the notation model, so I may have misunderstood something
 
 ## SemanticGraph
 (What I have called graph representation). It is a directed graph of “triggering” dependencies. This is used to compute which elements are impacted by an action on a set of elements, as for example: move a message to that place. Taking the example:
-[Screen] 
-We can define the following groups (rectangle areas) base on fragments (nodes) and messages (arrows). The big arrows represent triggering relations between groups, associated to a message. Now we create a dependency graph base in the picture above. By dependency, I mean, that a fragment / group is affected when editing that fragment:
+[[images/ScreenshotSeqDiag.png]]
+We can define the following groups (rectangle areas) base on fragments (nodes) and messages (arrows). The big arrows represent triggering relations between groups, associated to a message. 
+[[images/GroupingSample.png]]
+
+Now we create a dependency graph base in the picture above. By dependency, I mean, that a fragment / group is affected when editing that fragment:
 * The group / fragment is contained in another group (black arrows)
 * The group is trigger by a message (blue arrows) or the fragment is connected to another fragment due to a messages
 * Other implicit references: Interaction uses / combined fragments marks (start / end marks) (red arrows)
 Relation from root / diagram node to lifelines. (Not on the picture)
+
+[[images/DependencyGraphSample.png]]
+
 Containment relations are ordered, according to the position in the lifeline (for lifelines) and according to the semantic order for interaction border elements or floating elements (lost & found end points).
 
 Lifeline relationships are ordered by semantical model (lifelines relation in the uml model) and tagged with the x-coordinate and y-coordinate, in case it is created by a create message.
@@ -54,7 +63,10 @@ Some advantages I see:
 * The structure is quite fast to build. You can build it when first processing the request and kept in the request. Once the commands has been cancelled or executed, you don’t need anymore, and not need to synch with the changes. Next edition request to process, we build it again.
 
 > Remi: This graph is a on-the fly computed model of the sequence diagram. Each node of this diagram may have a relation to a Notation element. It nicely reflects the grouping as the end user would see it when he interacts with the element. It is used to compute which elements are impacted on a modification. Each node may contain a position on the lifeline (distance from the top or from the beginning of the lifeline?) or an absolute position if is a "moving" point, like a found/lost message end.
+
 > The elements of this model would contain then the data required for layouting the diagram, and the constraints on those elements if there are any (no backward messages for example).
+
 > This data structure allows to describe a dependency for move other than 'contained' as defined in usual notation/draw2d. This covers the case of the fragment being 'over' some messages or some other fragments
 Once the command is executed or not, this data structure may be disposed. This may lead to some issues on performances. As it is build on the fly, there are however no issues on synchronization.
+
 > The dependency graph allows to know easily which elements are impacted by a move, but it may be harder to compute the real changes to be applied. Moving/inserting a message would be translated to a series of Y pixels set commands to all impacted elements, but how would be computed that Y without losing user defined values? 
