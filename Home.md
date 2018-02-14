@@ -2,6 +2,8 @@
 
 ## Proposal
 
+![Architecture](https://github.com/eclipsesource/papyrus-seqd/wiki/images/architecture.png)
+
 ## EditPolicy
 Module (package) containing implementation of the usual edit policies that are delegating to Logical Model implementation to get commands to be executed from the user request (create, move, drop, etc).
 
