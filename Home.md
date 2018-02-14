@@ -30,9 +30,13 @@ if (cmd.canExecute()) {
 
 > Remi: For feedback, I would also propose a symetric API to the Add/Remove/move, as canAddMessage, can DeleteMessage(), etc which is similar by default to get the command, and ask for canExecute to check feasability.
 
+>> Christian: I recommend not overloading the API with a mirror suite of `canXyz()` operations.  If we are exposing all behaviour as `Command`s then clients should be expected to query those commands for `canExecute()`.  Putting these operations on the *Logical Model* API would be redundant.
+
 > Remi: Should the API already think in term of group of modifications => move a group of messages. This may have some impact on API definition and computation done during computation of the graph structure defined later.
 
 > Philip: I would expect it to have an API similar to the semantic modifications, such as `Command c = parent.graphicallyMoveDown(message, 20)` and this command encapsulates all other shifting/moving of elements. If a user would select multiple elements and start moving them, I guess, there should be another method accepting multiple elements to be moved.
+
+>> Christian: Does it actually make sense to request the move of multiple elements in one API call?  This diagram really does constrain visual elements to relative positioning, so that e.g. moving one interaction fragment usually implies moving all others below it.  If there are cases for requesting multiple objects be moved by different degrees, then I would suggest that this too be accomplished by composition of commands.  The `Command` implementations returned by the *Logical Model* API can self-compose into a smart `CompoundCommand` that understands the layout constraints and potential conflicts between its composed commands that determine the overall (non-)executability of the compound.
 
 > Remi: the usual decomposition of request into commands should be done there rather than browsing each edit policy with different requests if I understood well. Call to create an element API would be decomposed in 3 different steps => semantic creation, relying on element type framework, the view creation (view providers, graphical types registry, etc) and the layout/graphical updates (which are then delegated to the graph structure?). This would return a composite command to be executed.
 
@@ -47,10 +51,14 @@ One or several ways to make the diagram pretty. Compacting and expanding space b
 
 > As far as I understand, this component only deals with improving the layout (optional command), but not ensuring its validity wrt the semantic order, which should be taken care of by the semantic graph, right? So this layout component would be invoked by the logical model API with another set of methods, such as `interaction.removeGaps();`.
 
+>> Christian: But, the layout problem is also an incremental one, IMHO.  Creation of a new semantic element either appended to the bottom of the sequence flow, or inserted somewhere in the midst of it, must maintain this "prettiness" aspect of the diagram in keeping with the entire diagram layout.  I doubt that this can be optional.  As a user, I would expect that by default my pointer gestures for creation of new elements would indicate only where to place them, not actually how to lay them out:  that would be automatic.
+
 ## GraphicalConstraints
 That is a API to access defined graphical constraints, padding between different elements, between lifelines, default font sizes, … Anything may have an effect on the graphical location  of elements in the diagram and needs to be considered for layout the diagram
 
 > Remi: that sounds like a mixture of the SWT Data mechanism for the layouts (as the GridData for the GridLayout) and some user defined information stored in notation. However, i see no link to the notation model, so I may have misunderstood something
+
+> Christian: Is this intended to define **layout** constraints?  If so, it needn't actually relate to the *Notation Model* because it can refer more abstractly to the concepts in the *Layout* and *Semantic Graphic* components.  These constraints are primarily an input to the layout algorithms.  Although, data in the notation model that makes the user's choices about the visualization explicit would also be "constraints" in the general sense, and probably fairly strong constraints.
 
 ## SemanticGraph
 (What I have called graph representation). It is a directed graph of “triggering” dependencies. This is used to compute which elements are impacted by an action on a set of elements, as for example: move a message to that place. Taking the example:
@@ -91,3 +99,7 @@ Once the command is executed or not, this data structure may be disposed. This m
 > The dependency graph allows to know easily which elements are impacted by a move, but it may be harder to compute the real changes to be applied. Moving/inserting a message would be translated to a series of Y pixels set commands to all impacted elements, but how would be computed that Y without losing user defined values?
 
 > Philip: if it is just adjustments, the user-defined values wouldn't be lost, as it is just shifted all together to a certain direction, right? I think in most of the use cases, it is just moving all dependent elements down (e.g. adding a message), or pulling them up (e.g. after a user reduced the space of a message to its previous message, all messages below have to be pulled up to avoid creating a gap). However, there may be cases, I guess, where the user defined values in the layout are lost, as it is unclear sometimes, what the user intended (did s/he intend a gap after a message A when moving a message B down that is right below message A, or was the intend to add a gap before message B)
+
+>> Christian: I think that storing **relative** position information in the persisted notation, in both x- and y-coördinates, would help to make it clear what is the user intention.  For example, extra space drawn by the user in either dimension is clearly expressed as a larger relative value (delta) than usual.  The dependency graph makes it abundantly clear what the position of an object is measured relative to: the vertex at the source end of an edge.  If the dependency graph is complete, so that every vertex has an incoming edge from the x-dimension dependency and another from the y-dimension dependency, then relative positioning will never lose any layout information.  *I suppose that optimizations could be made in the case of relative zero positions, such as the x distance from a lifeline to a message end on that lifeline, by omitting those edges in the dependency graph, but it's probably too early for such considerations.*
+
+>> Relative positioning could also help the problem identified by Rémi of the impact of insertion of elements into the midst of the layout:  they insert new vertices and edges into the dependency graph, but existing edges don't change their weights (being the relative positions), so the layout of the rest of the diagram isn't affected and doesn't have to be calculated until (and if) it is redrawn.
