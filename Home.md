@@ -55,6 +55,8 @@ One or several ways to make the diagram pretty. Compacting and expanding space b
 
 >> Christian: But, the layout problem is also an incremental one, IMHO.  Creation of a new semantic element either appended to the bottom of the sequence flow, or inserted somewhere in the midst of it, must maintain this "prettiness" aspect of the diagram in keeping with the entire diagram layout.  I doubt that this can be optional.  As a user, I would expect that by default my pointer gestures for creation of new elements would indicate only where to place them, not actually how to lay them out:  that would be automatic.
 
+> All: We need to distinguish between "maintaining" the layout ("keeping it pretty incrementally") and automatically rearranging the layout ("making it pretty in one shot"). Example for the former is to make room for new messages moving all messages below downwards. Example for the latter is to change the order of the lifelines to keep messages crossing lifelines at a minimum. It has to be clarified whether this component contains the logic of the former or the latter. In any case, in the first iterations of the development, we should only focus on maintaining the layout rather than providing rearranging elements.
+
 ## GraphicalConstraints
 That is a API to access defined graphical constraints, padding between different elements, between lifelines, default font sizes, … Anything may have an effect on the graphical location  of elements in the diagram and needs to be considered for layout the diagram
 
@@ -105,3 +107,13 @@ Once the command is executed or not, this data structure may be disposed. This m
 >> Christian: I think that storing **relative** position information in the persisted notation, in both x- and y-coördinates, would help to make it clear what is the user intention.  For example, extra space drawn by the user in either dimension is clearly expressed as a larger relative value (delta) than usual.  The dependency graph makes it abundantly clear what the position of an object is measured relative to: the vertex at the source end of an edge.  If the dependency graph is complete, so that every vertex has an incoming edge from the x-dimension dependency and another from the y-dimension dependency, then relative positioning will never lose any layout information.  *I suppose that optimizations could be made in the case of relative zero positions, such as the x distance from a lifeline to a message end on that lifeline, by omitting those edges in the dependency graph, but it's probably too early for such considerations.*
 
 >> Relative positioning could also help the problem identified by Rémi of the impact of insertion of elements into the midst of the layout:  they insert new vertices and edges into the dependency graph, but existing edges don't change their weights (being the relative positions), so the layout of the rest of the diagram isn't affected and doesn't have to be calculated until (and if) it is redrawn.
+
+> All: introduce own context to avoid being contaminated by extensible element types framework. Still we need to introduce selectively the ones that we want to keep (control mode; stereotype applications).
+
+> All: Open question: which component is responsible for the semantic model changes; is it only the logical model or the semantic graph. In our view, the semantic graph is a pure data structure to distill information to derive what to update in the view.
+
+> All: Edits should not be distributed but only the responsibility of one single component.
+
+> All: relative positions are favorable (for EMF Compare and also for the layout).
+
+> All: default should be 0, as it is the default for EMF (and not be serialized) and not -1 as interpreted by GMF.
