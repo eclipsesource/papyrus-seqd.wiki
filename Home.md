@@ -38,6 +38,8 @@ if (cmd.canExecute()) {
 
 >> Christian: Does it actually make sense to request the move of multiple elements in one API call?  This diagram really does constrain visual elements to relative positioning, so that e.g. moving one interaction fragment usually implies moving all others below it.  If there are cases for requesting multiple objects be moved by different degrees, then I would suggest that this too be accomplished by composition of commands.  The `Command` implementations returned by the *Logical Model* API can self-compose into a smart `CompoundCommand` that understands the layout constraints and potential conflicts between its composed commands that determine the overall (non-)executability of the compound.
 
+>>> Philip: Right, I agree. The only use case where it could make sense is when the move is a move of semantic elements (e.g., take these three messages and move them into a fragment).
+
 > Remi: the usual decomposition of request into commands should be done there rather than browsing each edit policy with different requests if I understood well. Call to create an element API would be decomposed in 3 different steps => semantic creation, relying on element type framework, the view creation (view providers, graphical types registry, etc) and the layout/graphical updates (which are then delegated to the graph structure?). This would return a composite command to be executed.
 
 > Philip: Exactly, this is how I would understand it too. The command that is returned from the API is a single command, but it's execution would then decompose into several commands that can actually be executed. All of these command executions again rely on the other modules (layout, element type framework, ...).
