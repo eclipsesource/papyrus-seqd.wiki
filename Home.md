@@ -108,6 +108,10 @@ Once the command is executed or not, this data structure may be disposed. This m
 
 >> Relative positioning could also help the problem identified by Rémi of the impact of insertion of elements into the midst of the layout:  they insert new vertices and edges into the dependency graph, but existing edges don't change their weights (being the relative positions), so the layout of the rest of the diagram isn't affected and doesn't have to be calculated until (and if) it is redrawn.
 
+> Christian: Find an initial draft of how a *Dependency Graph API* might look and work in the [dependency-graph branch](https://github.com/eclipsesource/papyrus-seqd/compare/master...cdamus:dependency-graph).  Especially the `ExampleVerticalRepositionVisitor` class in the tests, which illustrates computation of changes down the sequence diagram layout from some change higher up.
+
+## Architecture Review 15 Feb 2018
+
 > All: introduce own context to avoid being contaminated by extensible element types framework. Still we need to introduce selectively the ones that we want to keep (control mode; stereotype applications).
 
 > All: Open question: which component is responsible for the semantic model changes; is it only the logical model or the semantic graph. In our view, the semantic graph is a pure data structure to distill information to derive what to update in the view.
