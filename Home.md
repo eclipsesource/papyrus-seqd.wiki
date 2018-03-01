@@ -50,6 +50,8 @@ if (cmd.canExecute()) {
 > Remi: the usual decomposition of request into commands should be done there rather than browsing each edit policy with different requests if I understood well. Call to create an element API would be decomposed in 3 different steps => semantic creation, relying on element type framework, the view creation (view providers, graphical types registry, etc) and the layout/graphical updates (which are then delegated to the graph structure?). This would return a composite command to be executed.
 >> Antonio: It should probably be more like semantic creations, view creations, I don't like the idea of invoking the layout afterwards. The view creation commands should create the views in its correct positions and as such, it won't need the layout to be involved. However, some information used by the layout component may need to be considered (see comments about that below.)
 
+>>> Philip: But if we don't have one method for graphical move and one for reordering, how can the implementation supposed derive from this call, whether to execute a graphical move (implicitly pushing all subsequent elements downwards if the new new y is greater than the old) or a reordering (not pushing all subsequent elements downwards, but rather make room for the element in the new y position)?
+
 > Philip: Exactly, this is how I would understand it too. The command that is returned from the API is a single command, but it's execution would then decompose into several commands that can actually be executed. All of these command executions again rely on the other modules (layout, element type framework, ...).
 >> Antonio: As I said before, no strong opinion is it is a single command or the API actually execute the action. But if the API provides the commands, they must a single command. I also do not have any strong opinion if it should be one compound command or one big monster. But if it is a compound one, I don't want have commands in the chain that counteract the result of the ones previously executed, as it happen in many cases in the current implementation, that policies provides commands to patch or counteract the commands provided for previous policies.
 
@@ -136,5 +138,7 @@ Once the command is executed or not, this data structure may be disposed. This m
 
 > All: relative positions are favorable (for EMF Compare and also for the layout).
 >> Antonio: I disagree, they won't add much value and will force to far much complex handling in the logical model and make the whole thing more sensitive to information lost.
+
+>>> Philip: But we then have to accept that we may loose certain graphical-only modifications during diff-merge, as it may be hard to reliably derive graphical-only changes from the absolute values in a few cases. Papyrus Compare can be customized to re-use the logical model when merging changes so that the graphical and semantical order are kept consistent. But aside from that, the customization has to be created specifically for Papyrus Compare, e.g. for separating graphical differences that have been an implicit consequence of another change from those that have been explicitly applied by the user, handling conflicts among implicitly and explicitly applied graphical changes, etc.
 
 > All: default should be 0, as it is the default for EMF (and not be serialized) and not -1 as interpreted by GMF.
